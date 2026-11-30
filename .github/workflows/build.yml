@@ -19,8 +19,26 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
+      - name: Find project file
+        id: find_target
+        shell: pwsh
+        run: |
+          $slnx = Get-ChildItem -Recurse -Filter "*.slnx" | Select-Object -First 1
+          $sln = Get-ChildItem -Recurse -Filter "*.sln" | Select-Object -First 1
+          $csproj = Get-ChildItem -Recurse -Filter "*.csproj" | Select-Object -First 1
+          if ($slnx) {
+            "target=$($slnx.FullName)" >> $env:GITHUB_OUTPUT
+          } elseif ($sln) {
+            "target=$($sln.FullName)" >> $env:GITHUB_OUTPUT
+          } elseif ($csproj) {
+            "target=$($csproj.FullName)" >> $env:GITHUB_OUTPUT
+          } else {
+            Write-Error "Файл .slnx, .sln или .csproj не найден в репозитории"
+            exit 1
+          }
+
       - name: Restore packages
-        run: dotnet restore SampleDatabaseWalkthrough/SampleDatabaseWalkthrough.slnx
+        run: dotnet restore "${{ steps.find_target.outputs.target }}"
 
       - name: Build project
-        run: dotnet build SampleDatabaseWalkthrough/SampleDatabaseWalkthrough.slnx --no-restore --configuration Release
+        run: dotnet build "${{ steps.find_target.outputs.target }}" --no-restore --configuration Release

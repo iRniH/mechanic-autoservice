@@ -1,0 +1,2 @@
+use mechanic;
+SHOW TABLES;
